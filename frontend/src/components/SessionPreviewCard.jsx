@@ -1,4 +1,4 @@
-import { ArrowRight, ExternalLink } from "lucide-react";
+import { ArrowRight, BookOpenText, ExternalLink } from "lucide-react";
 import { Link } from "react-router-dom";
 import ProgressBar from "./ProgressBar.jsx";
 
@@ -25,6 +25,9 @@ export default function SessionPreviewCard({ session }) {
       <div className="mt-4 flex flex-wrap gap-2">
         <Link className="btn-soft !px-4 !py-2 text-sm" to={`/focus/${session.id}`}>
           Resume <ArrowRight size={16} />
+        </Link>
+        <Link className="btn-soft !px-4 !py-2 text-sm" to={`/guided/${session.id}`}>
+          Guided Reading <BookOpenText size={16} />
         </Link>
         <Link className="btn-soft !px-4 !py-2 text-sm" to="/history">
           Open <ExternalLink size={16} />

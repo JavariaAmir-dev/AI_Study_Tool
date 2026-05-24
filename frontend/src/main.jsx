@@ -6,6 +6,7 @@ import Login from "./pages/Login.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import StudyWorkspace from "./pages/StudyWorkspace.jsx";
 import FocusMode from "./pages/FocusMode.jsx";
+import GuidedReadingMode from "./pages/GuidedReadingMode.jsx";
 import History from "./pages/History.jsx";
 import Settings from "./pages/Settings.jsx";
 import Analytics from "./pages/Analytics.jsx";
@@ -26,6 +27,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="study" element={<StudyWorkspace />} />
           <Route path="focus/:id" element={<FocusMode />} />
+          <Route path="guided/:id" element={<GuidedReadingMode />} />
           <Route path="history" element={<History />} />
           <Route path="settings" element={<Settings />} />
           <Route path="analytics" element={<Analytics />} />

@@ -1,7 +1,10 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app import models, schemas
+from app.config import settings
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.services.session_service import serialize_session
@@ -9,6 +12,7 @@ from app.services.translation_service import TranslationError, translate_text
 
 
 router = APIRouter(prefix="/translations", tags=["translations"])
+logger = logging.getLogger("aldst.translation")
 
 
 def build_study_material_for_translation(session: models.StudySession) -> str:
@@ -39,10 +43,17 @@ def create_translation(
     session = db.query(models.StudySession).filter_by(id=payload.session_id, user_id=current_user.id).first()
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
+    logger.info(
+        "Translation requested: provider=%s target_language=%s groq_configured=%s",
+        (settings.translation_provider or "not_set").strip().lower(),
+        payload.target_language,
+        bool(settings.groq_api_key),
+    )
     source_text = build_study_material_for_translation(session)
     try:
         translated_text = f"Translated Study Material:\n\n{translate_text(source_text, payload.target_language)}"
     except TranslationError as exc:
+        logger.warning("Translation failed: target_language=%s message=%s", payload.target_language, exc.message)
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
 
     translation = models.Translation(

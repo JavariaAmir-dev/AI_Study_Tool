@@ -1,10 +1,24 @@
 import json
+import logging
 import re
 from difflib import SequenceMatcher
 
 import httpx
 
 from app.config import settings
+
+
+logger = logging.getLogger("aldst.ai")
+
+
+class StudyMaterialGenerationError(Exception):
+    status_code = 502
+
+    def __init__(self, message: str, status_code: int | None = None):
+        self.message = message
+        if status_code is not None:
+            self.status_code = status_code
+        super().__init__(message)
 
 
 AI_TUTOR_PROMPT_TEMPLATE = """
@@ -63,6 +77,10 @@ Strict rules:
 - Keep language short, clear, and accessible.
 - Flashcards must teach useful ideas, not repeat random text.
 - Quiz questions must test understanding and must be different from flashcards.
+- Infer the real topic before writing. If the input is an exam page or MCQ set,
+  explain the topic instead of copying the question paper.
+- Never use weak concept labels such as What, Become, Point, Assigned, MCQ,
+  Question, or Option as flashcard subjects.
 - Return valid JSON only. No markdown fences.
 
 Required JSON shape:
@@ -115,9 +133,10 @@ STOPWORDS = {
 
 GENERIC_CONCEPT_WORDS = {
     "answer", "assigned", "become", "calculate", "class", "data", "describe", "determine",
-    "explain", "label", "learning", "method", "option", "point", "question", "set",
+    "explain", "label", "learning", "mcq", "mcqs", "method", "option", "options", "point",
+    "points", "question", "questions", "set",
     "thing", "training", "using", "value", "values", "which", "following", "correct",
-    "incorrect", "true", "false", "nearest", "neighbor", "neighbors",
+    "incorrect", "true", "false", "nearest", "neighbor", "neighbors", "what",
 }
 
 KNOWN_TOPIC_ALIASES = {
@@ -390,6 +409,8 @@ def _is_bad_card(card: dict, source_sentences: list[str]) -> bool:
     if not question.endswith("?"):
         return True
     if any(question.startswith(generic) for generic in GENERIC_QUESTIONS):
+        return True
+    if re.search(r"\bwhat should you understand about\s+(what|mcqs?|options?|questions?|points?)\b", question):
         return True
     if re.search(r"\b(a|an|the)\s+(a|an|the)\b", question, re.IGNORECASE):
         return True
@@ -1045,7 +1066,7 @@ def generate_flashcards(text: str, topic: str, concepts: list[str]) -> list[dict
         sentence = next((item for item in sentences if concept.lower() in item.lower()), None)
         if not sentence:
             continue
-        question = f"What should you understand about {concept}?"
+        question = generate_safe_question(sentence)
         answer = _short_answer(sentence, 30)
         clean = _clean_card({"question": question, "answer": answer, "difficulty": "easy", "concept": concept})
         if clean and clean["question"].lower() not in used:
@@ -1114,12 +1135,18 @@ Create:
 8. Translation-friendly text.
 
 If the material contains MCQs, use them only to infer the topic. Do not copy answer options as notes.
+Do not repeat raw exam question text in notes, summary, flashcards, or quiz questions.
+Reject fragment concepts such as What, Become, Point, Assigned, MCQ, Question, or Option.
+For flashcards, ask about the real topic and answer in a complete student-friendly sentence.
 """
 
 
-def _generate_with_groq(text: str, reading_style: str) -> dict | None:
+def _generate_with_groq(text: str, reading_style: str) -> dict:
     if not settings.groq_api_key:
-        return None
+        raise StudyMaterialGenerationError(
+            "Groq AI is selected but GROQ_API_KEY is not configured on the backend.",
+            status_code=503,
+        )
 
     payload = {
         "model": settings.groq_model,
@@ -1147,8 +1174,28 @@ def _generate_with_groq(text: str, reading_style: str) -> dict | None:
         content = response.json()["choices"][0]["message"]["content"]
         data = _extract_json_object(content)
         return _validate_ai_output(data)
-    except Exception:
-        return None
+    except httpx.HTTPStatusError as exc:
+        logger.warning("Groq study generation HTTP failure: status_code=%s", exc.response.status_code)
+        if exc.response.status_code in {401, 403}:
+            raise StudyMaterialGenerationError(
+                "Groq AI is not authorized. Check GROQ_API_KEY on the backend.",
+                status_code=503,
+            ) from exc
+        if exc.response.status_code == 429:
+            raise StudyMaterialGenerationError(
+                "Groq AI is temporarily rate limited. Try again shortly.",
+                status_code=503,
+            ) from exc
+        raise StudyMaterialGenerationError(
+            f"Groq AI generation failed with provider status {exc.response.status_code}. Try again later.",
+            status_code=502,
+        ) from exc
+    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError) as exc:
+        logger.warning("Groq study generation failed: %s", exc.__class__.__name__)
+        raise StudyMaterialGenerationError(
+            "Groq AI did not return usable study material. Try again with cleaner text or retry shortly.",
+            status_code=502,
+        ) from exc
 
 
 def _generate_with_huggingface(text: str, reading_style: str) -> dict | None:
@@ -1214,10 +1261,21 @@ def _generate_local_tutor_output(text: str, reading_style: str) -> dict:
 
 def generate_study_material(text: str, reading_style: str = "simple") -> dict:
     text = clean_text(text)
-    groq_output = _generate_with_groq(text, reading_style)
-    if groq_output:
-        return groq_output
-    llm_output = _generate_with_huggingface(text, reading_style)
-    if llm_output:
-        return llm_output
-    return _generate_local_tutor_output(text, reading_style)
+    provider = (settings.ai_provider or "").strip().lower()
+    logger.info("Study generation requested: provider=%s groq_configured=%s", provider or "not_set", bool(settings.groq_api_key))
+
+    if provider == "groq":
+        return _generate_with_groq(text, reading_style)
+    if provider == "fallback":
+        return _generate_local_tutor_output(text, reading_style)
+    if not provider and settings.groq_api_key:
+        return _generate_with_groq(text, reading_style)
+    if not provider:
+        raise StudyMaterialGenerationError(
+            "AI provider is not configured. Set AI_PROVIDER=groq with GROQ_API_KEY or AI_PROVIDER=fallback.",
+            status_code=503,
+        )
+    raise StudyMaterialGenerationError(
+        "AI provider is not supported. Use AI_PROVIDER=groq or AI_PROVIDER=fallback.",
+        status_code=503,
+    )

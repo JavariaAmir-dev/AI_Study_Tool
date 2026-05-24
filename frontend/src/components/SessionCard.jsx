@@ -1,4 +1,4 @@
-import { ArrowRight, Download } from "lucide-react";
+import { ArrowRight, BookOpenText, Download } from "lucide-react";
 import { Link } from "react-router-dom";
 import ProgressBar from "./ProgressBar.jsx";
 
@@ -23,6 +23,9 @@ export default function SessionCard({ session, onExport }) {
       <div className="mt-5 flex flex-wrap gap-3">
         <Link className="btn-soft" to={`/focus/${session.id}`}>
           Resume Focus <ArrowRight size={18} />
+        </Link>
+        <Link className="btn-soft" to={`/guided/${session.id}`}>
+          Guided Reading Mode <BookOpenText size={18} />
         </Link>
         {onExport && (
           <>

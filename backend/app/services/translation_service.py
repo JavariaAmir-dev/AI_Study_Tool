@@ -1,9 +1,11 @@
 from abc import ABC, abstractmethod
+import logging
 
 import httpx
 
 from app.config import settings
 SOURCE_LANGUAGE_CODE = "en"
+logger = logging.getLogger("aldst.translation")
 DISABLED_PROVIDER_MESSAGE = (
     "Translation provider is not configured. Add GROQ_API_KEY or enable local Argos translation."
 )
@@ -90,11 +92,27 @@ class GroqTranslationProvider(TranslationProvider):
             response.raise_for_status()
             translated_text = response.json()["choices"][0]["message"]["content"].strip()
         except httpx.HTTPStatusError as exc:
+            logger.warning("Groq translation HTTP failure: status_code=%s", exc.response.status_code)
             if exc.response.status_code in {401, 403}:
-                raise TranslationError(DISABLED_PROVIDER_MESSAGE, status_code=503) from exc
-            raise TranslationError("Groq translation failed. Please try again later.", status_code=502) from exc
+                raise TranslationError(
+                    "Groq translation is not authorized. Check GROQ_API_KEY on the backend.",
+                    status_code=503,
+                ) from exc
+            if exc.response.status_code == 429:
+                raise TranslationError(
+                    "Groq translation is temporarily rate limited. Try again shortly.",
+                    status_code=503,
+                ) from exc
+            raise TranslationError(
+                f"Groq translation failed with provider status {exc.response.status_code}. Try again later.",
+                status_code=502,
+            ) from exc
         except (httpx.HTTPError, KeyError, IndexError, TypeError) as exc:
-            raise TranslationError("Groq translation failed. Please try again later.", status_code=502) from exc
+            logger.warning("Groq translation request failed: %s", exc.__class__.__name__)
+            raise TranslationError(
+                "Groq translation could not reach the provider or read its response. Try again later.",
+                status_code=502,
+            ) from exc
 
         if not translated_text:
             raise TranslationError("Groq did not return translated text. Please try again.", status_code=502)

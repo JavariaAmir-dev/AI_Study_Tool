@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -9,6 +11,13 @@ from app.routers import ai, analytics, audio, auth, health, sessions, translatio
 
 
 configure_logging()
+logger = logging.getLogger("aldst.config")
+logger.info(
+    "Configuration loaded: groq_configured=%s ai_provider=%s translation_provider=%s",
+    bool(settings.groq_api_key),
+    (settings.ai_provider or "not_set").strip().lower(),
+    (settings.translation_provider or "not_set").strip().lower(),
+)
 Base.metadata.create_all(bind=engine)
 ensure_database_schema()
 
@@ -17,7 +26,7 @@ register_error_handlers(app)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=list(dict.fromkeys([*settings.frontend_origins, "http://localhost:5173", "http://127.0.0.1:5173"])),
+    allow_origins=settings.frontend_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

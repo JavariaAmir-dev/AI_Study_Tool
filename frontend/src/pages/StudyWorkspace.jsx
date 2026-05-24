@@ -1,4 +1,4 @@
-import { Headphones, Languages, Sparkles } from "lucide-react";
+import { BookOpenText, Headphones, Languages, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import AudioPlayer from "../components/AudioPlayer.jsx";
@@ -12,6 +12,20 @@ import useToast from "../hooks/useToast.js";
 import api from "../services/api.js";
 
 const TARGET_LANGUAGES = ["Urdu", "Arabic", "French", "Spanish", "German"];
+
+function apiErrorMessage(error, fallback) {
+  const detail = error.response?.data?.detail;
+  if (typeof detail === "string" && detail.trim()) {
+    return detail;
+  }
+  if (Array.isArray(detail)) {
+    const message = detail.map((item) => item.msg).filter(Boolean).join(" ");
+    if (message) {
+      return message;
+    }
+  }
+  return fallback;
+}
 
 export default function StudyWorkspace() {
   const [form, setForm] = useState({ title: "", original_text: "", reading_style: "simple" });
@@ -47,7 +61,7 @@ export default function StudyWorkspace() {
       setSession(data);
       showToast({ title: "Study set created", message: "Notes and flashcards are ready." });
     } catch (err) {
-      setError(err.response?.data?.detail || "Could not create the study set. Please try again.");
+      setError(apiErrorMessage(err, "Could not create the study set. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -71,7 +85,7 @@ export default function StudyWorkspace() {
       setTranslation(data);
       showToast({ title: "Translation ready", message: `${targetLanguage} study material is available.` });
     } catch (err) {
-      setTranslationError(err.response?.data?.detail || "Translation failed. Please try again.");
+      setTranslationError(apiErrorMessage(err, "Translation failed. Please try again."));
     } finally {
       setTranslationLoading(false);
     }
@@ -168,6 +182,7 @@ export default function StudyWorkspace() {
             </OutputCard>
             <div className="flex flex-wrap items-center gap-3">
               <Link className="btn-primary" to={`/focus/${session.id}`}>Start Focus Session</Link>
+              <Link className="btn-soft" to={`/guided/${session.id}`}><BookOpenText size={18} /> Guided Reading Mode</Link>
               <select className="field max-w-48" value={targetLanguage} onChange={(e) => setTargetLanguage(e.target.value)}>
                 {TARGET_LANGUAGES.map((language) => <option key={language} value={language}>{language}</option>)}
               </select>

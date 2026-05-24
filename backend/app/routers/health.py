@@ -12,13 +12,13 @@ def health_config():
     if translation_provider not in {"groq", "argos", "disabled"}:
         translation_provider = "disabled"
 
-    ai_provider = "groq" if settings.groq_api_key else "fallback"
-    environment = getattr(settings, "environment", None) or "not_set"
+    ai_provider = (settings.ai_provider or "").strip().lower() or "not_set"
+    if ai_provider not in {"groq", "fallback"}:
+        ai_provider = "not_set"
 
     return {
         "groq_configured": bool(settings.groq_api_key),
-        "translation_provider": translation_provider,
         "ai_provider": ai_provider,
+        "translation_provider": translation_provider,
         "database_url_configured": bool(settings.database_url),
-        "environment": environment,
     }

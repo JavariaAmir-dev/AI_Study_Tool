@@ -5,6 +5,7 @@ from app import models, schemas
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.services.export_service import build_export_response
+from app.services.ai_service import StudyMaterialGenerationError
 from app.services.pdf_service import extract_pdf_text
 from app.services.session_service import list_user_sessions, persist_generated_session, serialize_session
 
@@ -18,7 +19,10 @@ def create_session(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
-    session = persist_generated_session(db, current_user, payload.title, payload.original_text, payload.reading_style)
+    try:
+        session = persist_generated_session(db, current_user, payload.title, payload.original_text, payload.reading_style)
+    except StudyMaterialGenerationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
     return serialize_session(session)
 
 
@@ -31,7 +35,10 @@ async def create_session_from_pdf(
     current_user: models.User = Depends(get_current_user),
 ):
     original_text = await extract_pdf_text(file)
-    session = persist_generated_session(db, current_user, title, original_text, reading_style)
+    try:
+        session = persist_generated_session(db, current_user, title, original_text, reading_style)
+    except StudyMaterialGenerationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
     return serialize_session(session)
 
 

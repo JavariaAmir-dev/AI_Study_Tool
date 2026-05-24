@@ -28,11 +28,15 @@ Environment variables:
 DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:PORT/DATABASE
 SECRET_KEY=use-a-long-random-secret
 FRONTEND_ORIGIN=https://your-vercel-app.vercel.app
-HF_API_TOKEN=optional-huggingface-token
+GROQ_API_KEY=your-groq-api-key
+GROQ_MODEL=llama-3.1-8b-instant
+AI_PROVIDER=groq
+TRANSLATION_PROVIDER=groq
 USE_HF_AI=false
 ```
 
-If you deploy without `HF_API_TOKEN`, the app still works with local structured note and flashcard generation. Live translation will show a configuration message.
+Use `AI_PROVIDER=fallback` only for an intentional local/demo fallback run.
+Deployment should use Groq for AI generation and translation.
 
 ## Frontend on Vercel
 

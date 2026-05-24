@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Lexend:wght@400;500;600;700;800&display=swap");
 
 @tailwind base;
 @tailwind components;
@@ -41,6 +41,28 @@ textarea {
   font-size: 18px;
   line-height: 1.8;
   letter-spacing: 0.03em;
+}
+
+.dashboard-greeting {
+  color: #8b5e3c;
+  font-family: "Caveat", "Lexend", Arial, sans-serif;
+  letter-spacing: 0;
+}
+
+.guided-sentence {
+  animation: guided-sentence-in 240ms ease both;
+  letter-spacing: 0.01em;
+}
+
+@keyframes guided-sentence-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .card {

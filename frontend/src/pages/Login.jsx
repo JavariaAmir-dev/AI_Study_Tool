@@ -1,8 +1,22 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LogIn, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api.js";
 import LoadingButton from "../components/LoadingButton.jsx";
+
+function apiErrorMessage(error) {
+  const detail = error.response?.data?.detail;
+  if (typeof detail === "string" && detail.trim()) {
+    return detail;
+  }
+  if (Array.isArray(detail)) {
+    const message = detail.map((item) => item.msg).filter(Boolean).join(" ");
+    if (message) {
+      return message;
+    }
+  }
+  return "Authentication failed";
+}
 
 function StudyMascot() {
   return (
@@ -36,6 +50,10 @@ export default function Login() {
   const [error, setError] = useState("");
   const [form, setForm] = useState({ username: "", email: "", password: "" });
 
+  useEffect(() => {
+    localStorage.removeItem("aldst_token");
+  }, []);
+
   const submit = async (event) => {
     event.preventDefault();
     setLoading(true);
@@ -45,9 +63,9 @@ export default function Login() {
       const payload = mode === "login" ? { email: form.email, password: form.password } : form;
       const { data } = await api.post(endpoint, payload);
       localStorage.setItem("aldst_token", data.access_token);
-      navigate("/");
+      navigate("/dashboard", { replace: true });
     } catch (err) {
-      setError(err.response?.data?.detail || "Authentication failed");
+      setError(apiErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -71,6 +89,7 @@ export default function Login() {
             {["login", "signup"].map((item) => (
               <button
                 key={item}
+                type="button"
                 onClick={() => setMode(item)}
                 className={`flex-1 rounded-2xl px-4 py-3 font-bold capitalize ${mode === item ? "bg-[#fffaf0] text-sageDark shadow-sm" : "text-stone-600"}`}
               >

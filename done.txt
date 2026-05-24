@@ -1,0 +1,170 @@
+ALDST - Work Completed So Far and Current Limitations
+======================================================
+
+1. Project idea and theoretical purpose
+---------------------------------------
+
+ALDST is being developed as an AI-assisted learning support tool for students
+who may experience reading overload, attention difficulty, or dyslexia-related
+barriers while studying. The main idea is to take learning material that may be
+long, dense, or difficult to review and convert it into smaller study forms:
+simplified notes, summaries, key points, flashcards, quiz-style prompts,
+translation-ready content, and audio-friendly content.
+
+The project follows the idea that learning becomes easier when information is
+presented in shorter chunks, when recall practice is available through cards and
+questions, and when the student can adjust how material is read or reviewed.
+For that reason, the current implementation combines content generation,
+focus-mode review, progress storage, language support, and accessibility-oriented
+settings in one workflow.
+
+2. System structure completed so far
+------------------------------------
+
+The system has been built as a full-stack web application.
+
+- The frontend is a React and Vite application with pages for authentication,
+  dashboard, study creation, focus mode, history, analytics, and settings.
+- The backend is a FastAPI application with routers for authentication, users,
+  study sessions, AI generation, translation, audio records, analytics, and
+  health checks.
+- SQLAlchemy models store users, user preferences, study sessions, reading
+  progress, translations, and audio references.
+- The local database path is designed around SQLite, while the configuration can
+  be changed to PostgreSQL for deployment.
+- JWT-based authentication is used so each user works with their own sessions
+  and preferences.
+
+3. Functional work completed
+----------------------------
+
+Authentication and preferences:
+
+- A user can sign up and log in.
+- Passwords are handled through backend security helpers and the backend returns
+  an access token for authenticated requests.
+- Each user can store a preferred language, reading font size, and reading style.
+
+Study material creation:
+
+- A student can create a study session from pasted text.
+- A student can upload a text-readable PDF and generate a study session from its
+  extracted text.
+- The backend cleans input text and generates a study bundle containing a title,
+  simplified notes, a short summary, key points, flashcards, quiz questions,
+  audio-friendly text, and translation-friendly text.
+- Generation can use Groq when it is configured, can optionally use a
+  Hugging Face path when enabled, and has a local rule-based fallback so the
+  basic study flow still works without an external AI response.
+
+Study workflow and review:
+
+- The dashboard shows recent sessions, completed sessions, and the selected
+  reading style.
+- Focus mode presents one flashcard at a time and stores reading progress.
+- Focus mode includes card flipping, next/previous navigation, keyboard support,
+  swipe support, text-size controls, dark-mode state, reduced-motion state, and
+  browser speech playback for the active card.
+- The history page can search sessions and filter them by active or completed
+  state.
+
+Translation and audio support:
+
+- Generated study material can be translated into Urdu, Arabic, French,
+  Spanish, or German.
+- Translation is provider-based. Groq is the deployment-oriented provider and
+  Argos Translate is an optional local/offline provider when language packages
+  are installed.
+- The translation flow translates the generated study material rather than the
+  raw uploaded input.
+- Audio support currently creates an audio study script reference and uses the
+  browser speech synthesis system for playback.
+
+Analytics and exports:
+
+- The analytics endpoint calculates total sessions, completed sessions, average
+  progress, most used reading style, and most used translation language.
+- Study sessions can be exported as TXT, Markdown, or PDF from history.
+- Deployment notes already exist for a split frontend/backend deployment such as
+  Vercel for the frontend and Render or Railway for the backend.
+
+4. Theoretical workflow of the current system
+---------------------------------------------
+
+The current learning flow is:
+
+1. The user signs up or logs in.
+2. The user enters learning material by pasting text or uploading a PDF.
+3. The backend extracts and cleans the text.
+4. The generation service converts that text into a more focused study bundle.
+5. The user reviews the generated notes, key points, flashcards, and questions.
+6. The user can translate generated material or listen to browser-based speech.
+7. The user enters focus mode to study one concept card at a time.
+8. Progress is stored and later shown through history and analytics.
+9. The user can export the study material for offline review.
+
+5. Current limitations
+----------------------
+
+Input limitations:
+
+- PDF upload only supports readable text PDFs. Scanned image PDFs need OCR before
+  upload.
+- PDF handling accepts files up to 10 MB, reads only the first 25 pages, and
+  trims extracted text to a limited amount before study generation.
+- Very short or badly extracted input can fail or can produce weak study
+  material.
+
+Generation limitations:
+
+- AI-generated notes, translations, cards, and questions may still contain
+  mistakes, oversimplifications, missing details, or wording that needs human
+  checking.
+- The local fallback is useful for keeping the application functional, but it is
+  not equal to a strong AI model for every subject or every type of source text.
+- The generation prompt and fallback logic focus on understandable study
+  material, not formal academic verification or source citation.
+- Quiz questions are currently review prompts. The system does not yet provide a
+  complete grading engine, answer checking, or adaptive difficulty model.
+
+Translation and audio limitations:
+
+- Translation depends on configured providers. Without Groq configuration or
+  installed Argos language packages, translation is unavailable.
+- Only a fixed set of five target translation languages is currently exposed.
+- Audio is not a stored MP3 or a server-generated voice file at this stage.
+  Playback depends on browser speech synthesis support and the voices available
+  on the user's device.
+
+Data and analytics limitations:
+
+- Analytics currently measure simple session and progress values. They do not yet
+  measure learning accuracy, time-on-task, retention, or long-term improvement.
+- Progress is based on focus-card position and completion status, so it should not
+  be treated as proof that a concept has been mastered.
+- SQLite is suitable for local work, but a production deployment should use a
+  managed database configuration and secure environment variables.
+
+Product and quality limitations:
+
+- The application is a support tool, not a medical diagnosis system and not a
+  replacement for a teacher, accessibility specialist, or verified course
+  material.
+- The current repo contains manual quality-check instructions, but no dedicated
+  automated test suite is visible yet for backend behavior or frontend flows.
+- Security, deployment hardening, model monitoring, accessibility testing, and
+  broader browser/device testing still need continued work before treating the
+  system as production-ready.
+
+6. Overall progress statement
+-----------------------------
+
+So far, ALDST has moved beyond an idea into a working full-stack prototype. The
+main study loop is present: authenticate, create study material from text or PDF,
+review simplified outputs, use focus cards, translate or listen to generated
+material, store progress, inspect history and analytics, and export results.
+
+The next stage should focus on reliability and evidence: improve automated tests,
+validate content quality with real study materials, strengthen accessibility
+checks, add clearer feedback for external AI/provider failures, and decide which
+production services will be used for database, AI, translation, and audio.

@@ -46,7 +46,7 @@ export default function Dashboard() {
             <div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-center">
               <div>
                 <p className="text-sm font-extrabold uppercase text-sageDark">Dashboard</p>
-                <h1 className="mt-1 text-2xl font-extrabold leading-tight text-ink sm:text-3xl">
+                <h1 className="dashboard-greeting mt-1 text-3xl font-bold leading-tight sm:text-4xl">
                   Welcome back{user ? `, ${user.username}` : ""}.
                 </h1>
                 <p className="mt-1 text-base font-semibold text-stone-700">Choose your next study step.</p>
