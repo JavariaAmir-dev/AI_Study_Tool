@@ -19,7 +19,7 @@ pip install -r requirements.txt
 Start command:
 
 ```bash
-python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
+python scripts/check_database.py && python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
 ```
 
 Environment variables:
