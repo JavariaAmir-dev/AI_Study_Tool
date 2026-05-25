@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
-from app.database import Base, engine, ensure_database_schema
+from app.database import Base, engine, ensure_database_schema, safe_database_target
 from app.routers import ai, analytics, audio, auth, health, sessions, translations, users
 
 
@@ -18,6 +18,7 @@ logger.info(
     (settings.ai_provider or "not_set").strip().lower(),
     (settings.translation_provider or "not_set").strip().lower(),
 )
+logger.info("Database target: %s", safe_database_target(settings.database_url))
 Base.metadata.create_all(bind=engine)
 ensure_database_schema()
 

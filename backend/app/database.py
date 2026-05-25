@@ -1,11 +1,25 @@
+import logging
+from urllib.parse import urlparse
+
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from app.config import settings
 
 
+logger = logging.getLogger("aldst.database")
+
+
+def safe_database_target(database_url: str) -> str:
+    if database_url.startswith("sqlite"):
+        return "sqlite"
+    parsed = urlparse(database_url)
+    username = parsed.username or "unknown"
+    return f"{parsed.scheme}://{username}@{parsed.hostname or 'unknown'}:{parsed.port or 'default'}{parsed.path or ''}"
+
+
 connect_args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
-engine = create_engine(settings.database_url, connect_args=connect_args)
+engine = create_engine(settings.database_url, connect_args=connect_args, pool_pre_ping=True)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
